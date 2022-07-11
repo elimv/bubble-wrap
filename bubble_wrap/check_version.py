@@ -2,7 +2,13 @@ import re
 from typing import List, Pattern
 
 from bubble_wrap.errors import VersionError
-from bubble_wrap.utils import exit_with_error, get_versions_from_artifactory, prepare_cli_parser
+from bubble_wrap.utils import (
+    check_package_has_previously_been_published,
+    exit_with_error,
+    get_packages_published_in_artifactory,
+    get_versions_from_artifactory,
+    prepare_cli_parser,
+)
 
 VERSION_PATTERN_RE = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$")
 
@@ -19,8 +25,11 @@ def main():
 def check_version_is_publishable(package_name: str, version_string: str):
     _validate_version_is_regular_release(version_string)
     _validate_version_is_not_all_zeros(version_string)
-    published_versions = get_versions_from_artifactory(package_name)
-    _validate_version_has_immediate_predecessor(version_string, published_versions)
+
+    published_packages = get_packages_published_in_artifactory()
+    if check_package_has_previously_been_published(package_name, published_packages):
+        published_versions = get_versions_from_artifactory(package_name)
+        _validate_version_has_immediate_predecessor(version_string, published_versions)
 
 
 def _validate_version_is_regular_release(version_string: str) -> None:

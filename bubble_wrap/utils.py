@@ -6,6 +6,42 @@ import urllib.request
 from typing import List, Dict, Any, Tuple
 
 
+def prepare_cli_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Check if package version is valid to be published"
+    )
+    parser.add_argument(
+        "--package-name", dest="package_name", type=str, help="Name of the package to check"
+    )
+    parser.add_argument("--version", dest="version", type=str, help="Version number to check")
+
+    return parser
+
+
+def get_packages_published_in_artifactory() -> List[str]:
+    base_url = "https://sonder.jfrog.io/artifactory/api"
+    url = f"{base_url}/storage/sonder-python/"
+    _set_up_authentication(base_url)
+
+    request = urllib.request.Request(url=url, method="GET")
+    response = urllib.request.urlopen(request)
+    body = response.read()
+    data = json.loads(body)
+    packages = _extract_package_names_from_response(data)
+    return packages
+
+
+def _extract_package_names_from_response(data: Dict[str, Any]) -> List[str]:
+    packages = []
+    for child in data["children"]:
+        if not child["folder"]:
+            continue
+        if child["uri"] == "/.pypi":
+            continue
+        packages.append(child["uri"].lstrip("/"))
+    return packages
+
+
 def get_versions_from_artifactory(package_name: str) -> List[str]:
     base_url = "https://sonder.jfrog.io/artifactory/api"
     url = f"{base_url}/storage/sonder-python/{package_name}/?list&deep=1"
@@ -17,18 +53,6 @@ def get_versions_from_artifactory(package_name: str) -> List[str]:
     data = json.loads(body)
     versions = _extract_versions_from_response(data)
     return versions
-
-
-def prepare_cli_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Check if package version is valid to be published"
-    )
-    parser.add_argument(
-        "--package-name", dest="package_name", type=str, help="Name of the package to check"
-    )
-    parser.add_argument("--version", dest="version", type=str, help="Version number to check")
-
-    return parser
 
 
 def _set_up_authentication(base_url: str) -> None:
@@ -61,3 +85,9 @@ def exit_with_error(message: str) -> None:
 
 def exit_success() -> None:
     sys.exit(0)
+
+
+def check_package_has_previously_been_published(
+    package_name: str, published_packages: List[str]
+) -> bool:
+    return package_name in published_packages

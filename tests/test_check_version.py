@@ -16,10 +16,11 @@ from bubble_wrap import check_version
     ],
 )
 def test_check_version_is_successful_for_valid_version(
-    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+    runner,
+    package_name,
+    version_number,
+    mock_artifactory,
 ):
-    mock_artifactory_http_request(existing_package_versions)
-
     result = runner(
         func=check_version.main,
         args=[f"--package-name={package_name}", f"--version={version_number}"],
@@ -40,9 +41,8 @@ def test_check_version_is_successful_for_valid_version(
     ],
 )
 def test_check_version_fails_if_version_bump_is_too_large(
-    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+    runner, package_name, version_number, mock_artifactory
 ):
-    mock_artifactory_http_request(existing_package_versions)
 
     result = runner(
         func=check_version.main,
@@ -64,10 +64,8 @@ def test_check_version_fails_if_version_bump_is_too_large(
     ],
 )
 def test_check_version_fails_if_version_is_not_valid(
-    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+    runner, package_name, version_number, mock_artifactory
 ):
-    mock_artifactory_http_request(existing_package_versions)
-
     result = runner(
         func=check_version.main,
         args=[f"--package-name={package_name}", f"--version={version_number}"],
@@ -79,11 +77,7 @@ def test_check_version_fails_if_version_is_not_valid(
     )
 
 
-def test_check_version_fails_if_version_is_all_zeros(
-    runner, package_name, mock_artifactory_http_request, existing_package_versions
-):
-    mock_artifactory_http_request(existing_package_versions)
-
+def test_check_version_fails_if_version_is_all_zeros(runner, package_name, mock_artifactory):
     result = runner(
         func=check_version.main, args=[f"--package-name={package_name}", "--version=0.0.0"]
     )
@@ -99,10 +93,8 @@ def test_check_version_fails_if_version_is_all_zeros(
     ids=["Beta version", "Alpha version", "Release candidate"],
 )
 def test_check_version_fails_if_version_is_not_regular_release(
-    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+    runner, package_name, version_number, mock_artifactory
 ):
-    mock_artifactory_http_request(existing_package_versions)
-
     result = runner(
         func=check_version.main,
         args=[f"--package-name={package_name}", f"--version={version_number}"],
@@ -112,3 +104,67 @@ def test_check_version_fails_if_version_is_not_regular_release(
         f"Only regular releases are considered valid. Expected format is <major>.<minor>.<patch>. "
         f"Got: {version_number}" == result.stderr.strip()
     )
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "0.0.2",
+        "0.1.2",
+        "1.0.1",
+        "0.2.0",
+        "1.1.0",
+        "2.0.0",
+        "0.0.3",
+        "0.3.0",
+        "0.1.3",
+        "1.0.2",
+        "1.2.0",
+        "3.0.0",
+    ],
+)
+def test_check_version_succeeds_with_any_valid_version_number_if_package_has_no_published_versions(
+    runner,
+    package_name,
+    version_number,
+    mock_artifactory_without_target_package,
+):
+    result = runner(
+        func=check_version.main,
+        args=[f"--package-name={package_name}", f"--version={version_number}"],
+    )
+    assert result.exit_code == 0
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "not a version",
+        "1.0.0.0",
+        "1.-2.0",
+        "0.0.0",
+        "1.1.0b0",
+        "1.1.0a0",
+        "1.1.0rc1",
+    ],
+    ids=[
+        "Invalid version: text",
+        "Invalid version: not semver",
+        "Invalid version: negative integer",
+        "Invalid version: all zeros",
+        "Not regular release: beta version",
+        "Not regular release: alpha version",
+        "Not regular release: release candidate version",
+    ],
+)
+def test_check_version_fails_when_version_is_invalid_even_if_package_has_never_been_published(
+    runner,
+    package_name,
+    version_number,
+    mock_artifactory_without_target_package,
+):
+    result = runner(
+        func=check_version.main,
+        args=[f"--package-name={package_name}", f"--version={version_number}"],
+    )
+    assert result.exit_code != 0
