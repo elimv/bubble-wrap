@@ -7,6 +7,11 @@ authors = ["Patrick Lazarus <patrick.lazarus@sonder.com>"]
 [tool.poetry.dependencies]
 python = "^3.7"
 
+[tool.poetry.scripts]
+check-version = "bubble_wrap.check_version:main"
+already-published = "bubble_wrap.already_published:main"
+safe-publish = "bubble_wrap.safe_publish:main"
+
 [tool.poetry.dev-dependencies]
 pytest = "^7.1.2"
 pytest-cov = "^3.0.0"
