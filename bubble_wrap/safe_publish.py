@@ -1,0 +1,31 @@
+import subprocess
+from typing import List
+
+from bubble_wrap.already_published import check_version_is_already_published
+from bubble_wrap.check_version import check_version_is_publishable
+from bubble_wrap.errors import VersionDoesNotExist, VersionError
+from bubble_wrap.utils import exit_success, exit_with_error, prepare_cli_parser
+
+
+def publish_package(*, poetry_publish_args: List[str]) -> None:
+    args = ["poetry", "publish"] + poetry_publish_args
+    subprocess.check_call(args=args)
+
+
+def main():
+    parser = prepare_cli_parser()
+    args, unprocessed_args = parser.parse_known_args()
+
+    try:
+        check_version_is_already_published(args.package_name, args.version)
+    except VersionDoesNotExist:
+        pass
+    else:
+        exit_success()
+
+    try:
+        check_version_is_publishable(args.package_name, args.version)
+    except VersionError as exc:
+        exit_with_error(message=str(exc))
+
+    publish_package(poetry_publish_args=unprocessed_args)

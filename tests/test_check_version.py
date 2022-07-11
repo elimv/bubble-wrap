@@ -1,0 +1,114 @@
+import pytest
+
+from bubble_wrap import check_version
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    ["0.0.2", "0.1.2", "1.0.1", "0.2.0", "1.1.0", "2.0.0"],
+    ids=[
+        "Super early patch bump",
+        "Pre-release patch bump",
+        "Post-release patch bump",
+        "Pre-release minor bump",
+        "Post-release minor bump",
+        "Post-release major bump",
+    ],
+)
+def test_check_version_is_successful_for_valid_version(
+    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    result = runner(
+        func=check_version.main,
+        args=[f"--package-name={package_name}", f"--version={version_number}"],
+    )
+    assert result.exit_code == 0
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    ["0.0.3", "0.3.0", "0.1.3", "1.0.2", "1.2.0", "3.0.0"],
+    ids=[
+        "Super early double patch bump",
+        "pre-release double minor bump",
+        "Pre-release double patch bump",
+        "Post-release double patch bump",
+        "Post-release double minor bump",
+        "Post-release double major bump",
+    ],
+)
+def test_check_version_fails_if_version_bump_is_too_large(
+    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    result = runner(
+        func=check_version.main,
+        args=[f"--package-name={package_name}", f"--version={version_number}"],
+    )
+    assert result.exit_code != 0
+    assert result.stderr.startswith(
+        f"Could not find an immediate predecessor to version provided ({version_number}). "
+        f"Checked published versions ['0.0.1', '0.1.0b0', '0.1.0', '0.1.1', '1.0.0'] "
+    )
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "not a version",
+        "1.0.0.0",
+        "1.-2.0",
+    ],
+)
+def test_check_version_fails_if_version_is_not_valid(
+    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    result = runner(
+        func=check_version.main,
+        args=[f"--package-name={package_name}", f"--version={version_number}"],
+    )
+    assert result.exit_code != 0
+    assert (
+        f"Only regular releases are considered valid. Expected format is <major>.<minor>.<patch>. "
+        f"Got: {version_number}" == result.stderr.strip()
+    )
+
+
+def test_check_version_fails_if_version_is_all_zeros(
+    runner, package_name, mock_artifactory_http_request, existing_package_versions
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    result = runner(
+        func=check_version.main, args=[f"--package-name={package_name}", "--version=0.0.0"]
+    )
+    assert result.exit_code != 0
+    assert (
+        "Version where major, minor, and patch are all zeros is not valid" == result.stderr.strip()
+    )
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    ["1.1.0b0", "1.1.0a0", "1.1.0rc1"],
+    ids=["Beta version", "Alpha version", "Release candidate"],
+)
+def test_check_version_fails_if_version_is_not_regular_release(
+    runner, package_name, version_number, mock_artifactory_http_request, existing_package_versions
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    result = runner(
+        func=check_version.main,
+        args=[f"--package-name={package_name}", f"--version={version_number}"],
+    )
+    assert result.exit_code != 0
+    assert (
+        f"Only regular releases are considered valid. Expected format is <major>.<minor>.<patch>. "
+        f"Got: {version_number}" == result.stderr.strip()
+    )

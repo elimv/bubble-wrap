@@ -1,0 +1,104 @@
+import pytest
+
+from bubble_wrap import safe_publish
+
+
+@pytest.fixture
+def mock_subprocess_check_call(mocker):
+    mocked_check_call = mocker.patch.object(safe_publish.subprocess, "check_call")
+    return mocked_check_call
+
+
+@pytest.mark.parametrize("version_number", ["0.0.2", "0.1.2", "0.2.0", "1.0.1", "1.1.0", "2.0.0"])
+def test_safe_publish_publishes_package_when_version_number_is_a_valid_bump(
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_artifactory_http_request,
+    existing_package_versions,
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)
+
+
+@pytest.mark.parametrize("version_number", ["0.0.1", "0.1.0", "0.1.1", "1.0.0"])
+def test_safe_publish_succeeds_but_does_not_publish_if_version_already_exists(
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_artifactory_http_request,
+    existing_package_versions,
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "not a version",
+        "1.0.0.0",
+        "1.-2.0",
+        "0.0.0",
+        "1.1.0b0",
+        "1.1.0a0",
+        "1.1.0rc1",
+        "0.0.3",
+        "0.3.0",
+        "0.1.3",
+        "1.0.2",
+        "1.2.0",
+        "3.0.0",
+    ],
+    ids=[
+        "Invalid version: text",
+        "Invalid version: not semver",
+        "Invalid version: negative integer",
+        "Invalid version: all zeros",
+        "Not regular release: beta version",
+        "Not regular release: alpha version",
+        "Not regular release: release candidate version",
+        "Bump too large: super early double patch bump",
+        "Bump too large: pre-release double minor bump",
+        "Bump too large: pre-release double patch bump",
+        "Bump too large: post-release double patch bump",
+        "Bump too large: post-release double minor bump",
+        "Bump too large: post-release double major bump",
+    ],
+)
+def test_safe_publish_fails_when_version_is_not_safe_to_publish(
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_artifactory_http_request,
+    existing_package_versions,
+):
+    mock_artifactory_http_request(existing_package_versions)
+
+    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code != 0
+    mock_subprocess_check_call.assert_not_called()

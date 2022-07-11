@@ -1,0 +1,63 @@
+import argparse
+import json
+import os
+import sys
+import urllib.request
+from typing import List, Dict, Any, Tuple
+
+
+def get_versions_from_artifactory(package_name: str) -> List[str]:
+    base_url = "https://sonder.jfrog.io/artifactory/api"
+    url = f"{base_url}/storage/sonder-python/{package_name}/?list&deep=1"
+    _set_up_authentication(base_url)
+
+    request = urllib.request.Request(url=url, method="GET")
+    response = urllib.request.urlopen(request)
+    body = response.read()
+    data = json.loads(body)
+    versions = _extract_versions_from_response(data)
+    return versions
+
+
+def prepare_cli_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Check if package version is valid to be published"
+    )
+    parser.add_argument(
+        "--package-name", dest="package_name", type=str, help="Name of the package to check"
+    )
+    parser.add_argument("--version", dest="version", type=str, help="Version number to check")
+
+    return parser
+
+
+def _set_up_authentication(base_url: str) -> None:
+    password_manager = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+    password_manager.add_password(
+        realm=None,
+        uri=base_url,
+        user=os.environ["ARTIFACTORY_USERNAME"],
+        passwd=os.environ["ARTIFACTORY_PASSWORD"],
+    )
+    auth_handler = urllib.request.HTTPBasicAuthHandler(password_manager)
+    opener = urllib.request.build_opener(auth_handler)
+    urllib.request.install_opener(opener)
+
+
+def _extract_versions_from_response(data: Dict[str, Any]) -> List[str]:
+    versions = []
+    for artifact in data["files"]:
+        uri = artifact["uri"]
+        if not uri.endswith(".whl"):
+            continue
+        versions.append(uri.split("/")[1])
+    return versions
+
+
+def exit_with_error(message: str) -> None:
+    sys.stderr.write(message + "\n")
+    sys.exit(1)
+
+
+def exit_success() -> None:
+    sys.exit(0)
