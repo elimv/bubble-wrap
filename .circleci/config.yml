@@ -7,7 +7,7 @@ parameters:
 
 jobs:
   setup_dependencies:
-    working_directory: ~/project/datamodels-toolkit
+    working_directory: ~/project/bubble-wrap
     docker:
       - image: cimg/python:<< pipeline.parameters.image-tag >>
     steps:
@@ -17,28 +17,28 @@ jobs:
       - checkout
       - restore_cache:
           keys:
-            - python-<< pipeline.parameters.image-tag >>-v4-{{ checksum "poetry.lock" }}
-            - python-<< pipeline.parameters.image-tag >>-v4
+            - python-<< pipeline.parameters.image-tag >>-v1-{{ checksum "poetry.lock" }}
+            - python-<< pipeline.parameters.image-tag >>-v1
       - run:
           name: Install Python Dependencies
           command: |
             python -m venv .venv --copies
-            echo "source /home/circleci/project/datamodels-toolkit/.venv/bin/activate" >> ${BASH_ENV}
+            echo "source /home/circleci/project/bubble-wrap/.venv/bin/activate" >> ${BASH_ENV}
 
             poetry config experimental.new-installer false
             poetry config virtualenvs.in-project true
             poetry install --remove-untracked
       - save_cache:
-          key: python-<< pipeline.parameters.image-tag >>-v4-{{ checksum "poetry.lock" }}
+          key: python-<< pipeline.parameters.image-tag >>-v1-{{ checksum "poetry.lock" }}
           paths:
-            - /home/circleci/project/datamodels-toolkit/.venv
+            - /home/circleci/project/bubble-wrap/.venv
       - persist_to_workspace:
-          root: ~/project/datamodels-toolkit
+          root: ~/project/bubble-wrap
           paths:
             - .venv
 
   validate_code:
-    working_directory: ~/project/datamodels-toolkit
+    working_directory: ~/project/bubble-wrap
     docker:
       - image: cimg/python:<< pipeline.parameters.image-tag >>
     steps:
@@ -47,10 +47,10 @@ jobs:
             - "9d:45:0d:ff:c3:1f:55:cc:ce:08:f8:d1:f3:ac:56:83"
       - checkout
       - attach_workspace:
-          at: ~/project/datamodels-toolkit
+          at: ~/project/bubble-wrap
       - run:
           name: Configure shell to activate virtualenv
-          command: echo "source /home/circleci/project/datamodels-toolkit/.venv/bin/activate" >> ${BASH_ENV}
+          command: echo "source /home/circleci/project/bubble-wrap/.venv/bin/activate" >> ${BASH_ENV}
       - run:
           name: Run code validation
           command: |
@@ -67,7 +67,7 @@ jobs:
       - run:
           name: Run tests
           command: |
-            pytest --cov=datamodels --cov-report=xml tests/
+            pytest --cov=bubble_wrap --cov-report=xml tests/
           environment:
             PYTHONPATH: .
             CONFIG_ENV: dev
@@ -75,41 +75,61 @@ jobs:
           name: Send code coverage report to Code Climate
           command: ~/cc-test-reporter after-build --coverage-input-type coverage.py --exit-code $?
 
-  publish_cli_package:
-    working_directory: ~/project/datamodels-toolkit
+  publish_package:
+    working_directory: ~/project/bubble-wrap
     docker:
       - image: cimg/python:<< pipeline.parameters.image-tag >>
     steps:
       - checkout
       - attach_workspace:
-          at: ~/project/datamodels-toolkit
+          at: ~/project/bubble-wrap
       - run:
           name: Build and publish package
           command: |
-            poetry version $(echo ${CIRCLE_TAG})
+            if [ -n "${CIRCLE_TAG}" ]; then
+              poetry version $(echo ${CIRCLE_TAG})
+              allow_prerelease="--allow-prerelease"
+            fi
             poetry build
             poetry config repositories.sonder-publish https://sonder.jfrog.io/artifactory/api/pypi/sonder-python/
-            safe_publish --repository sonder-publish -u ${ARTIFACTORY_PYTHON_USER} -p ${ARTIFACTORY_PYTHON_PASSWORD}
+
+            safe_publish \
+              --package-name=bubble-wrap \
+              --version=$(poetry version -s) \
+              --repository=sonder-publish \
+              --username=${ARTIFACTORY_PYTHON_USER} \
+              --password=${ARTIFACTORY_PYTHON_PASSWORD} \
+              ${allow_prerelease}
 
 workflows:
   version: 2
   build_test_push:
     jobs:
       - setup_dependencies:
-          filters: &publish-package-tag-filters
+          filters: &publish-beta-package-tag-filters
             tags:
-              only: /^[0-9]+\.[0-9]+\.[0-9]+(-beta(\.[0-9]+)?)?$/
+              only: /^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/
       - validate_code:
           requires:
             - setup_dependencies
           filters:
-            <<: *publish-package-tag-filters
-      - publish_cli_package:
+            <<: *publish-beta-package-tag-filters
+      - publish_package:
+          name: "Publish beta package"
           context:
             - dockerization
           requires:
             - validate_code
           filters:
-            <<: *publish-package-tag-filters
+            <<: *publish-beta-package-tag-filters
             branches:
               ignore: /.*/
+      - publish_package:
+          name: "Publish package"
+          context:
+            - dockerization
+          requires:
+            - validate_code
+          filters:
+            branches:
+              only: main
