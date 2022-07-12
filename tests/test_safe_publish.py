@@ -140,3 +140,103 @@ def test_safe_publish_fails_with_version_is_invalid_even_if_there_are_no_publish
     )
     assert result.exit_code != 0
     mock_subprocess_check_call.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "1.1.0b0",
+        "1.1.0a0",
+        "1.1.0rc0",
+    ],
+    ids=[
+        "Pre-release: beta version",
+        "Pre-release: alpha version",
+        "Pre-release: release candidate version",
+    ],
+)
+def test_safe_publish_succeeds_with_prerelease_version_if_prereleases_are_allowed(
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_artifactory,
+):
+    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)
+
+
+def test_safe_publish_succeeds_if_prerelease_version_is_already_published_and_does_not_publish(
+    runner,
+    package_name,
+    mock_subprocess_check_call,
+    mock_artifactory,
+):
+    version_number = "0.1.0b0"
+    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "1.1.0b1",
+        "1.1.0a2",
+        "1.1.0rc3",
+        "3.0.0a0",
+        "3.0.0b0",
+        "3.0.0rc0",
+    ],
+    ids=[
+        "Subsequent beta pre-release: no beta 0 version",
+        "Subsequent alpha pre-release: no alpha 1 version",
+        "Subsequent release candidate: no release candidate 2 version",
+        "Initial alpha pre-release: no 3.0.0 version",
+        "Initial beta pre-release: no 3.0.0 version",
+        "Initial release candidate: no 3.0.0 version",
+    ],
+)
+def test_safe_publish_fails_with_prerelease_version_if_no_direct_predecessor(
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_artifactory,
+):
+    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code != 0
+    mock_subprocess_check_call.assert_not_called()
+
+
+def test_safe_publish_succeeds_if_prerelease_version_is_subsequent_version_of_existing_prerelease(
+    runner,
+    package_name,
+    mock_subprocess_check_call,
+    mock_artifactory,
+):
+    version_number = "0.1.0b1"
+    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)

@@ -24,7 +24,7 @@ def main():
         exit_success()
 
     try:
-        check_version_is_publishable(args.package_name, args.version)
+        check_version_is_publishable(args.package_name, args.version, args.allow_prerelease)
     except VersionError as exc:
         exit_with_error(message=str(exc))
 

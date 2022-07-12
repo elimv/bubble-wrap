@@ -101,8 +101,7 @@ def test_check_version_fails_if_version_is_not_regular_release(
     )
     assert result.exit_code != 0
     assert (
-        f"Only regular releases are considered valid. Expected format is <major>.<minor>.<patch>. "
-        f"Got: {version_number}" == result.stderr.strip()
+        "Prerelease versions are not allowed unless the explicitly allowed" == result.stderr.strip()
     )
 
 
@@ -168,3 +167,86 @@ def test_check_version_fails_when_version_is_invalid_even_if_package_has_never_b
         args=[f"--package-name={package_name}", f"--version={version_number}"],
     )
     assert result.exit_code != 0
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "1.1.0b0",
+        "1.1.0a0",
+        "1.1.0rc0",
+    ],
+    ids=[
+        "Pre-release: beta version",
+        "Pre-release: alpha version",
+        "Pre-release: release candidate version",
+    ],
+)
+def test_check_version_succeeds_with_prerelease_version_if_prereleases_are_allowed(
+    runner,
+    package_name,
+    version_number,
+    mock_artifactory,
+):
+    result = runner(
+        func=check_version.main,
+        args=[
+            "--allow-prerelease",
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+        ],
+    )
+    assert result.exit_code == 0
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "1.1.0b1",
+        "1.1.0a2",
+        "1.1.0rc3",
+        "3.0.0a0",
+        "3.0.0b0",
+        "3.0.0rc0",
+    ],
+    ids=[
+        "Subsequent beta pre-release: no beta 0 version",
+        "Subsequent alpha pre-release: no alpha 1 version",
+        "Subsequent release candidate: no release candidate 2 version",
+        "Initial alpha pre-release: no 3.0.0 version",
+        "Initial beta pre-release: no 3.0.0 version",
+        "Initial release candidate: no 3.0.0 version",
+    ],
+)
+def test_check_version_fails_with_prerelease_version_if_no_direct_predecessor(
+    runner,
+    package_name,
+    version_number,
+    mock_artifactory,
+):
+    result = runner(
+        func=check_version.main,
+        args=[
+            "--allow-prerelease",
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+        ],
+    )
+    assert result.exit_code != 0
+
+
+def test_check_version_succeeds_if_prerelease_version_is_subsequent_version_of_existing_prerelease(
+    runner,
+    package_name,
+    mock_artifactory,
+):
+    version_number = "0.1.0b1"
+    result = runner(
+        func=check_version.main,
+        args=[
+            "--allow-prerelease",
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+        ],
+    )
+    assert result.exit_code == 0

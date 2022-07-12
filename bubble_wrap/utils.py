@@ -3,7 +3,7 @@ import json
 import os
 import sys
 import urllib.request
-from typing import List, Dict, Any, Tuple
+from typing import Any, Dict, List
 
 
 def prepare_cli_parser() -> argparse.ArgumentParser:
@@ -14,6 +14,12 @@ def prepare_cli_parser() -> argparse.ArgumentParser:
         "--package-name", dest="package_name", type=str, help="Name of the package to check"
     )
     parser.add_argument("--version", dest="version", type=str, help="Version number to check")
+    parser.add_argument(
+        "--allow-prerelease",
+        dest="allow_prerelease",
+        action="store_true",
+        help="Allow pre-release versions",
+    )
 
     return parser
 

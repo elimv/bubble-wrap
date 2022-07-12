@@ -1,5 +1,5 @@
 import re
-from typing import List, Pattern
+from typing import List, Optional, Pattern, Tuple
 
 from bubble_wrap.errors import VersionError
 from bubble_wrap.utils import (
@@ -10,20 +10,23 @@ from bubble_wrap.utils import (
     prepare_cli_parser,
 )
 
-VERSION_PATTERN_RE = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$")
+VERSION_PATTERN_RE = re.compile(
+    r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
+    r"(?:(?P<prerelease_type>a|b|(?:rc))(?P<prerelease_number>\d+))?$"
+)
 
 
 def main():
     parser = prepare_cli_parser()
     args = parser.parse_args()
     try:
-        check_version_is_publishable(args.package_name, args.version)
+        check_version_is_publishable(args.package_name, args.version, args.allow_prerelease)
     except VersionError as exc:
         exit_with_error(message=str(exc))
 
 
-def check_version_is_publishable(package_name: str, version_string: str):
-    _validate_version_is_regular_release(version_string)
+def check_version_is_publishable(package_name: str, version_string: str, allow_prerelease: bool):
+    _validate_version_is_regular_release(version_string, allow_prerelease=allow_prerelease)
     _validate_version_is_not_all_zeros(version_string)
 
     published_packages = get_packages_published_in_artifactory()
@@ -32,13 +35,23 @@ def check_version_is_publishable(package_name: str, version_string: str):
         _validate_version_has_immediate_predecessor(version_string, published_versions)
 
 
-def _validate_version_is_regular_release(version_string: str) -> None:
-    match = VERSION_PATTERN_RE.fullmatch(version_string)
-    if match is None:
+def _validate_version_is_regular_release(
+    version_string: str, allow_prerelease: bool = False
+) -> None:
+    match = _match_version(version_string)
+    invalid_version = match is None
+    if invalid_version:
         raise VersionError(
             f"Only regular releases are considered valid. "
             f"Expected format is <major>.<minor>.<patch>. Got: {version_string}"
         )
+    if _is_prerelease_version(version_string) and not allow_prerelease:
+        raise VersionError("Prerelease versions are not allowed unless the explicitly allowed")
+
+
+def _match_version(version_string: str):
+    match = VERSION_PATTERN_RE.fullmatch(version_string)
+    return match
 
 
 def _validate_version_is_not_all_zeros(version_string: str) -> None:
@@ -59,9 +72,15 @@ def _validate_version_has_immediate_predecessor(
 
 
 def _get_predecessor_pattern(version_string: str) -> Pattern:
-    major, minor, patch = _parse_version(version_string)
+    major, minor, patch, prerelease_type, prerelease_number = _parse_version(version_string)
 
-    if _is_new_patch_version(version_string):
+    if (
+        _is_prerelease_version(version_string)
+        and prerelease_number is not None
+        and prerelease_number > 0
+    ):
+        pattern = re.compile(rf"{major}\.{minor}\.{patch}{prerelease_type}{prerelease_number - 1}")
+    elif _is_new_patch_version(version_string):
         pattern = re.compile(rf"{major}\.{minor}\.{patch-1}")
     elif _is_new_minor_version(version_string):
         pattern = re.compile(rf"{major}\.{minor-1}\.\d+")
@@ -76,27 +95,36 @@ def _get_predecessor_pattern(version_string: str) -> Pattern:
     return pattern
 
 
-def _parse_version(version_string):
-    match = VERSION_PATTERN_RE.fullmatch(version_string)
+def _parse_version(version_string: str) -> Tuple[int, int, int, Optional[str], Optional[int]]:
+    match = _match_version(version_string)
     major = int(match.group("major"))
     minor = int(match.group("minor"))
     patch = int(match.group("patch"))
-    return major, minor, patch
+    prerelease_type = match.group("prerelease_type")
+    prerelease_number = match.group("prerelease_number")
+    if prerelease_number is not None:
+        prerelease_number = int(prerelease_number)
+    return major, minor, patch, prerelease_type, prerelease_number
 
 
-def _is_new_patch_version(version_string):
-    major, minor, patch = _parse_version(version_string)
+def _is_new_patch_version(version_string: str) -> bool:
+    major, minor, patch, prerelease_type, prerelease_number = _parse_version(version_string)
     return patch > 0
 
 
-def _is_new_minor_version(version_string):
-    major, minor, patch = _parse_version(version_string)
+def _is_new_minor_version(version_string: str) -> bool:
+    major, minor, patch, prerelease_type, prerelease_number = _parse_version(version_string)
     return minor > 0 and patch == 0
 
 
-def _is_new_major_version(version_string):
-    major, minor, patch = _parse_version(version_string)
+def _is_new_major_version(version_string: str) -> bool:
+    major, minor, patch, prerelease_type, prerelease_number = _parse_version(version_string)
     return major > 0 and minor == 0 and patch == 0
+
+
+def _is_prerelease_version(version_string: str) -> bool:
+    major, minor, patch, prerelease_type, prerelease_number = _parse_version(version_string)
+    return prerelease_type is not None
 
 
 def _validate_version_is_not_already_published(
