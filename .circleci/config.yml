@@ -84,8 +84,14 @@ jobs:
       - attach_workspace:
           at: ~/project/bubble-wrap
       - run:
+          name: Configure shell to activate virtualenv
+          command: echo "source /home/circleci/project/bubble-wrap/.venv/bin/activate" >> ${BASH_ENV}
+      - run:
           name: Build and publish package
           command: |
+            export ARTIFACTORY_USERNAME=${ARTIFACTORY_PYTHON_USER}
+            export ARTIFACTORY_PASSWORD=${ARTIFACTORY_PYTHON_PASSWORD}
+            
             if [ -n "${CIRCLE_TAG}" ]; then
               poetry version $(echo ${CIRCLE_TAG})
               allow_prerelease="--allow-prerelease"
@@ -93,12 +99,12 @@ jobs:
             poetry build
             poetry config repositories.sonder-publish https://sonder.jfrog.io/artifactory/api/pypi/sonder-python/
 
-            safe_publish \
+            safe-publish \
               --package-name=bubble-wrap \
               --version=$(poetry version -s) \
               --repository=sonder-publish \
-              --username=${ARTIFACTORY_PYTHON_USER} \
-              --password=${ARTIFACTORY_PYTHON_PASSWORD} \
+              --username=${ARTIFACTORY_USERNAME} \
+              --password=${ARTIFACTORY_PASSWORD} \
               ${allow_prerelease}
 
 workflows:
@@ -108,7 +114,7 @@ workflows:
       - setup_dependencies:
           filters: &publish-beta-package-tag-filters
             tags:
-              only: /^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/
+              only: /^[0-9]+\.[0-9]+\.[0-9]+b[0-9]+$/
       - validate_code:
           requires:
             - setup_dependencies
