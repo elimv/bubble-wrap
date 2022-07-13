@@ -240,3 +240,20 @@ def test_safe_publish_succeeds_if_prerelease_version_is_subsequent_version_of_ex
     )
     assert result.exit_code == 0
     mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)
+
+
+def test_safe_publish_succeeds_if_first_release_is_preceded_by_prereleases(
+    runner,
+    package_name,
+    mock_subprocess_check_call,
+    mock_artifactory_with_prerelease,
+):
+    version_number = "0.1.0"
+    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)

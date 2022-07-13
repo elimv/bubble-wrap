@@ -195,3 +195,40 @@ def mock_artifactory_without_target_package(
         f"?list&deep=1",
         body=failed_package_version_body,
     )
+
+
+@pytest.fixture
+def existing_prerelease_package_versions(package_name):
+    package_version_data = {
+        "uri": f"https://sonder.jfrog.io/artifactory/api/storage/sonder-python/{package_name}",
+        "created": "2022-06-29T20:38:34.837Z",
+        "files": [
+            {
+                "uri": f"/0.1.0b0/{package_name}-0.1.0b0-py3-none-any.whl",
+                "size": 36377,
+                "lastModified": "2022-05-11T02:48:25.234Z",
+                "folder": False,
+                "sha1": "fbecfbb29d3b37b8f5bb464b6b71f1b2f32b1de0",
+                "sha2": "4c1e5371aec813a9483e5c503988c7270b1aca04b3f1b57802e9548fb7ac475e",
+            },
+        ],
+    }
+    return json.dumps(package_version_data)
+
+
+@pytest.fixture
+def mock_artifactory_with_prerelease(
+    mock_artifactory_http_request,
+    existing_packages,
+    existing_prerelease_package_versions,
+    package_name,
+):
+    mock_artifactory_http_request(
+        url="https://sonder.jfrog.io/artifactory/api/storage/sonder-python/",
+        body=existing_packages,
+    )
+    mock_artifactory_http_request(
+        url=f"https://sonder.jfrog.io/artifactory/api/storage/sonder-python/{package_name}/"
+        f"?list&deep=1",
+        body=existing_prerelease_package_versions,
+    )
