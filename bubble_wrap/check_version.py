@@ -25,20 +25,8 @@ def main():
         exit_with_error(message=str(exc))
 
 
-def _get_regular_releases(published_packages: List[str]) -> List[str]:
-    regular_releases = [
-        package for package in published_packages if not _is_prerelease_version(package)
-    ]
-    return regular_releases
-
-
-def _has_at_least_one_regular_release(published_versions: List[str]):
-    regular_releases = _get_regular_releases(published_versions)
-    return len(regular_releases) > 0
-
-
 def check_version_is_publishable(package_name: str, version_string: str, allow_prerelease: bool):
-    _validate_version_is_regular_release(version_string, allow_prerelease=allow_prerelease)
+    _validate_version_number(version_string, allow_prerelease=allow_prerelease)
     _validate_version_is_not_all_zeros(version_string)
 
     published_packages = get_packages_published_in_artifactory()
@@ -48,9 +36,7 @@ def check_version_is_publishable(package_name: str, version_string: str, allow_p
             _validate_version_has_immediate_predecessor(version_string, published_versions)
 
 
-def _validate_version_is_regular_release(
-    version_string: str, allow_prerelease: bool = False
-) -> None:
+def _validate_version_number(version_string: str, allow_prerelease: bool = False) -> None:
     match = _match_version(version_string)
     invalid_version = match is None
     if invalid_version:
@@ -70,6 +56,18 @@ def _match_version(version_string: str):
 def _validate_version_is_not_all_zeros(version_string: str) -> None:
     if version_string == "0.0.0":
         raise VersionError("Version where major, minor, and patch are all zeros is not valid")
+
+
+def _has_at_least_one_regular_release(published_versions: List[str]):
+    regular_releases = _filter_out_prereleases(published_versions)
+    return len(regular_releases) > 0
+
+
+def _filter_out_prereleases(published_packages: List[str]) -> List[str]:
+    regular_releases = [
+        package for package in published_packages if not _is_prerelease_version(package)
+    ]
+    return regular_releases
 
 
 def _validate_version_has_immediate_predecessor(
