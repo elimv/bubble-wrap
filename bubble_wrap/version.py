@@ -1,5 +1,5 @@
 import re
-from typing import Match, NamedTuple, Optional
+from typing import Match, NamedTuple, Optional, Pattern
 
 from bubble_wrap.errors import VersionError
 
@@ -15,6 +15,16 @@ class Version(NamedTuple):
     patch: int
     prerelease_type: Optional[str]
     prerelease_number: Optional[int]
+
+    @property
+    def version_string(self) -> str:
+        version_string = f"{self.major}.{self.minor}.{self.patch}"
+        if self.is_prerelease_version:
+            version_string += f"{self.prerelease_type}{self.prerelease_number}"
+        return version_string
+
+    def __str__(self) -> str:
+        return self.version_string
 
     @classmethod
     def from_version_string(cls, version_string: str):
@@ -68,3 +78,7 @@ class Version(NamedTuple):
             and self.prerelease_number is not None
             and self.prerelease_number > 0
         )
+
+    def matches(self, pattern: Pattern) -> bool:
+        match = pattern.fullmatch(str(self))
+        return match is not None

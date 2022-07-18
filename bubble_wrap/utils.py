@@ -5,6 +5,8 @@ import sys
 import urllib.request
 from typing import Any, Dict, List
 
+from bubble_wrap.version import Version
+
 
 def prepare_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -48,7 +50,7 @@ def _extract_package_names_from_response(data: Dict[str, Any]) -> List[str]:
     return packages
 
 
-def get_versions_from_artifactory(package_name: str) -> List[str]:
+def get_versions_from_artifactory(package_name: str) -> List[Version]:
     base_url = "https://sonder.jfrog.io/artifactory/api"
     url = f"{base_url}/storage/sonder-python/{package_name}/?list&deep=1"
     _set_up_authentication(base_url)
@@ -74,13 +76,15 @@ def _set_up_authentication(base_url: str) -> None:
     urllib.request.install_opener(opener)
 
 
-def _extract_versions_from_response(data: Dict[str, Any]) -> List[str]:
+def _extract_versions_from_response(data: Dict[str, Any]) -> List[Version]:
     versions = []
     for artifact in data["files"]:
         uri = artifact["uri"]
         if not uri.endswith(".whl"):
             continue
-        versions.append(uri.split("/")[1])
+        version_string = uri.split("/")[1]
+        version = Version.from_version_string(version_string)
+        versions.append(version)
     return versions
 
 
