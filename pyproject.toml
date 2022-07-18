@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "bubble-wrap"
-version = "0.1.0"
+version = "0.2.0"
 description = "A small package to help publish python packages"
 authors = ["Patrick Lazarus <patrick.lazarus@sonder.com>"]
 
