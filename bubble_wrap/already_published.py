@@ -28,7 +28,7 @@ def check_version_is_already_published(package_name: str, version_string: str):
 def _validate_package_exists_in_artifactory(package_name: str) -> None:
     published_packages = get_packages_published_in_artifactory()
     if not check_package_has_previously_been_published(package_name, published_packages):
-        raise VersionDoesNotExist("Package has _no_ published versions in Artifactory")
+        raise VersionDoesNotExist("Package has no published versions in Artifactory")
 
 
 def _validate_version_is_already_published(
@@ -36,7 +36,7 @@ def _validate_version_is_already_published(
 ) -> None:
     if version_string not in published_versions:
         raise VersionDoesNotExist(
-            f"Version provided ({version_string}) is _not_ already published to Artifactory"
+            f"Version provided ({version_string}) is not already published to Artifactory"
         )
 
 
