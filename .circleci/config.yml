@@ -136,6 +136,6 @@ workflows:
             - dockerization
           requires:
             - validate_code
-#          filters:
-#            branches:
-#              only: main
+          filters:
+            branches:
+              only: main
