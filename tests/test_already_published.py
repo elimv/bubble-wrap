@@ -24,7 +24,7 @@ def test_check_version_fails_if_version_is_not_published(
     )
     assert result.exit_code != 0
     assert (
-        f"Version provided ({version_number}) is _not_ already published to Artifactory"
+        f"Version provided ({version_number}) is not already published to Artifactory"
         == result.stderr.strip()
     )
 
@@ -41,4 +41,4 @@ def test_check_version_fails_if_package_has_never_been_published(
         args=[f"--package-name={package_name}", f"--version={version_number}"],
     )
     assert result.exit_code != 0
-    assert "Package has _no_ published versions in Artifactory" == result.stderr.strip()
+    assert "Package has no published versions in Artifactory" == result.stderr.strip()

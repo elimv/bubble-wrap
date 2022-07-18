@@ -72,8 +72,9 @@ def test_check_version_fails_if_version_is_not_valid(
     )
     assert result.exit_code != 0
     assert (
-        f"Only regular releases are considered valid. Expected format is <major>.<minor>.<patch>. "
-        f"Got: {version_number}" == result.stderr.strip()
+        f"Version string '{version_number}' does not match expected pattern. "
+        "Expected format is '<major>.<minor>.<patch>[<pre-release>]' "
+        "where prerelease is '{a|b|rc}<number>'" == result.stderr.strip()
     )
 
 
@@ -100,9 +101,7 @@ def test_check_version_fails_if_version_is_not_regular_release(
         args=[f"--package-name={package_name}", f"--version={version_number}"],
     )
     assert result.exit_code != 0
-    assert (
-        "Prerelease versions are not allowed unless the explicitly allowed" == result.stderr.strip()
-    )
+    assert "Prerelease versions must be explicitly allowed" == result.stderr.strip()
 
 
 @pytest.mark.parametrize(

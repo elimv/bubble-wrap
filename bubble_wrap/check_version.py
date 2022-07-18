@@ -1,5 +1,5 @@
 import re
-from typing import List, Optional, Pattern, Tuple
+from typing import List, Match, Optional, Pattern, Tuple
 
 from bubble_wrap.errors import VersionError
 from bubble_wrap.utils import (
@@ -25,7 +25,9 @@ def main():
         exit_with_error(message=str(exc))
 
 
-def check_version_is_publishable(package_name: str, version_string: str, allow_prerelease: bool):
+def check_version_is_publishable(
+    package_name: str, version_string: str, allow_prerelease: bool
+) -> None:
     _validate_version_number(version_string, allow_prerelease=allow_prerelease)
     _validate_version_is_not_all_zeros(version_string)
 
@@ -37,19 +39,19 @@ def check_version_is_publishable(package_name: str, version_string: str, allow_p
 
 
 def _validate_version_number(version_string: str, allow_prerelease: bool = False) -> None:
-    match = _match_version(version_string)
-    invalid_version = match is None
-    if invalid_version:
-        raise VersionError(
-            f"Only regular releases are considered valid. "
-            f"Expected format is <major>.<minor>.<patch>. Got: {version_string}"
-        )
+    _ = _match_version(version_string)
     if _is_prerelease_version(version_string) and not allow_prerelease:
-        raise VersionError("Prerelease versions are not allowed unless the explicitly allowed")
+        raise VersionError("Prerelease versions must be explicitly allowed")
 
 
-def _match_version(version_string: str):
+def _match_version(version_string: str) -> Match[str]:
     match = VERSION_PATTERN_RE.fullmatch(version_string)
+    if match is None:
+        raise VersionError(
+            f"Version string '{version_string}' does not match expected pattern. "
+            "Expected format is '<major>.<minor>.<patch>[<pre-release>]' "
+            "where prerelease is '{a|b|rc}<number>'"
+        )
     return match
 
 
@@ -58,7 +60,7 @@ def _validate_version_is_not_all_zeros(version_string: str) -> None:
         raise VersionError("Version where major, minor, and patch are all zeros is not valid")
 
 
-def _has_at_least_one_regular_release(published_versions: List[str]):
+def _has_at_least_one_regular_release(published_versions: List[str]) -> bool:
     regular_releases = _filter_out_prereleases(published_versions)
     return len(regular_releases) > 0
 
@@ -82,7 +84,7 @@ def _validate_version_has_immediate_predecessor(
         )
 
 
-def _get_predecessor_pattern(version_string: str) -> Pattern:
+def _get_predecessor_pattern(version_string: str) -> Pattern[str]:
     major, minor, patch, prerelease_type, prerelease_number = _parse_version(version_string)
 
     if (
