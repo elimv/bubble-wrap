@@ -21,7 +21,7 @@ def runner(monkeypatch):
     def run_check_version(func: Callable, args: List[str]) -> Result:
         output_buffer = io.StringIO()
         error_buffer = io.StringIO()
-        monkeypatch.setattr(sys, "stderr", output_buffer)
+        monkeypatch.setattr(sys, "stdout", output_buffer)
         monkeypatch.setattr(sys, "stderr", error_buffer)
         script_name = os.path.basename(inspect.getfile(func))
         monkeypatch.setattr(sys, "argv", [script_name] + args)

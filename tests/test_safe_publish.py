@@ -36,6 +36,12 @@ def test_safe_publish_succeeds_but_does_not_publish_if_version_already_exists(
     assert result.exit_code == 0
     mock_subprocess_check_call.assert_not_called()
 
+    expected_output = (
+        f"The package '{package_name}' with version {version_number} is already published. "
+        f"Will not retry."
+    )
+    assert result.stdout.strip() == expected_output
+
 
 @pytest.mark.parametrize(
     "version_number",
@@ -187,6 +193,12 @@ def test_safe_publish_succeeds_if_prerelease_version_is_already_published_and_do
     )
     assert result.exit_code == 0
     mock_subprocess_check_call.assert_not_called()
+
+    expected_output = (
+        f"The package '{package_name}' with version {version_number} is already published. "
+        f"Will not retry."
+    )
+    assert result.stdout.strip() == expected_output
 
 
 @pytest.mark.parametrize(

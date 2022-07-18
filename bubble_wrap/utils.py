@@ -93,7 +93,8 @@ def exit_with_error(message: str) -> None:
     sys.exit(1)
 
 
-def exit_success() -> None:
+def exit_success(message) -> None:
+    sys.stdout.write(message + "\n")
     sys.exit(0)
 
 

@@ -21,7 +21,10 @@ def main():
     except VersionDoesNotExist:
         pass
     else:
-        exit_success()
+        exit_success(
+            f"The package '{args.package_name}' with version {args.version} is already published. "
+            "Will not retry."
+        )
 
     try:
         check_version_is_publishable(args.package_name, args.version, args.allow_prerelease)
