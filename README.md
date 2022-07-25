@@ -38,27 +38,55 @@ jobs:
 
   # ... (other jobs)
 
-  publish_cli_package:
-    working_directory: ~/project/project-repo
-    docker:
-      - image: cimg/python:<< pipeline.parameters.image-tag >>
-    steps:
-      - checkout
-      - attach_workspace:
-          at: ~/project/project-repo
-      - run:
-          name: Build and publish package
-          command: |
-            poetry build
-            poetry config repositories.sonder-publish https://sonder.jfrog.io/artifactory/api/pypi/sonder-python/
-            safe-publish --repository sonder-publish -u ${ARTIFACTORY_PYTHON_USER} -p ${ARTIFACTORY_PYTHON_PASSWORD}
+  publish_package:
+  working_directory: ~/project/<package-name>
+  docker:
+    - image: cimg/python:<< pipeline.parameters.image-tag >>
+  steps:
+    - checkout
+    - attach_workspace:
+        at: ~/project/<package-name>
+    - run:
+        name: Configure shell to activate virtualenv
+        command: echo "source /home/circleci/project/<package-name>/.venv/bin/activate" >> ${BASH_ENV}
+    - run:
+        name: Build and publish package
+        command: |
+          export ARTIFACTORY_USERNAME=${ARTIFACTORY_PYTHON_USER}
+          export ARTIFACTORY_PASSWORD=${ARTIFACTORY_PYTHON_PASSWORD}
+
+          if [ -n "${CIRCLE_TAG}" ]; then
+            poetry version $(echo ${CIRCLE_TAG})
+            allow_prerelease="--allow-prerelease"
+          fi
+          poetry build
+          poetry config repositories.sonder-publish https://sonder.jfrog.io/artifactory/api/pypi/sonder-python/
+
+          safe-publish \
+            --package-name=<package-name> \
+            --version=$(poetry version -s) \
+            --repository=sonder-publish \
+            --username=${ARTIFACTORY_USERNAME} \
+            --password=${ARTIFACTORY_PASSWORD} \
+            ${allow_prerelease}
 
 workflows:
   version: 2
   build_test_push:
     jobs:
       # ... (other jobs)
-      - publish_cli_package:
+      - publish_package:
+          name: "Publish beta package"
+          context:
+            - dockerization
+          requires:
+            - validate_code
+          filters:
+            <<: *publish-beta-package-tag-filters
+            branches:
+              ignore: /.*/
+      - publish_package:
+          name: "Publish package"
           context:
             - dockerization
           requires:
@@ -67,3 +95,7 @@ workflows:
             branches:
               only: main
 ```
+
+For more details about publishing packages at Sonder, check out the
+[Publishing Python Packages](https://sonder.help/en/Engineering/Data/HowToGuides/PublishingPythonPackagesWithCircleCI)
+How-To article.
