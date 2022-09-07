@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import os
 import sys
 import urllib.request
@@ -58,7 +59,10 @@ def get_versions_for_valid_version_strings(version_strings: List[str]) -> List[V
             version = Version.from_version_string(version_string)
         except VersionError:
             # Ignore previously published packages that don't adhere to current requirements
-            pass
+            logging.warning(
+                f"Existing package version '{version_string}' does not meet bubble-wrap's "
+                f"requirements for version string formats so it will be ignored"
+            )
         else:
             versions.append(version)
     return versions
