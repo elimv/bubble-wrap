@@ -249,3 +249,59 @@ def test_check_version_succeeds_if_prerelease_version_is_subsequent_version_of_e
         ],
     )
     assert result.exit_code == 0
+
+
+def test_check_version_succeeds_despite_previously_published_package_with_invalid_version_number(
+    runner,
+    package_name,
+    mock_artifactory_with_invalid_version,
+):
+    version_number = "2.0.0"
+    result = runner(
+        func=check_version.main,
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+        ],
+    )
+    assert result.exit_code == 0
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "3.0.0",
+        "0.1.2dev1",
+    ],
+    ids=["Major bump too big: no 2.0.0 version", "Malformed version number"],
+)
+def test_check_version_fails_even_if_previously_published_package_with_invalid_version_number(
+    runner,
+    package_name,
+    mock_artifactory_with_invalid_version,
+    version_number,
+):
+    result = runner(
+        func=check_version.main,
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+        ],
+    )
+    assert result.exit_code != 0
+
+
+def test_check_version_succeeds_when_all_previously_published_packages_have_invalid_version_numbers(
+    runner,
+    package_name,
+    mock_artifactory_with_only_invalid_versions,
+):
+    version_number = "2.0.0"
+    result = runner(
+        func=check_version.main,
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+        ],
+    )
+    assert result.exit_code == 0

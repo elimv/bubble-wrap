@@ -5,10 +5,9 @@ from bubble_wrap.utils import (
     check_package_has_previously_been_published,
     exit_with_error,
     get_packages_published_in_artifactory,
-    get_versions_from_artifactory,
+    get_version_strings_from_artifactory,
     prepare_cli_parser,
 )
-from bubble_wrap.version import Version
 
 
 def main():
@@ -22,8 +21,8 @@ def main():
 
 def check_version_is_already_published(package_name: str, version_string: str):
     _validate_package_exists_in_artifactory(package_name)
-    published_versions = get_versions_from_artifactory(package_name)
-    _validate_version_is_already_published(version_string, published_versions)
+    published_version_strings = get_version_strings_from_artifactory(package_name)
+    _validate_version_is_already_published(version_string, published_version_strings)
 
 
 def _validate_package_exists_in_artifactory(package_name: str) -> None:
@@ -33,9 +32,8 @@ def _validate_package_exists_in_artifactory(package_name: str) -> None:
 
 
 def _validate_version_is_already_published(
-    version_string: str, published_versions: List[Version]
+    version_string: str, published_version_strings: List[str]
 ) -> None:
-    published_version_strings = [str(version) for version in published_versions]
     if version_string not in published_version_strings:
         raise VersionDoesNotExist(
             f"Version provided ({version_string}) is not already published to Artifactory"
