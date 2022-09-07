@@ -51,7 +51,7 @@ def package_name():
 
 
 @pytest.fixture
-def existing_package_versions(package_name):
+def package_version_data(package_name):
     package_version_data = {
         "uri": f"https://sonder.jfrog.io/artifactory/api/storage/sonder-python/{package_name}",
         "created": "2022-06-29T20:38:34.837Z",
@@ -98,6 +98,42 @@ def existing_package_versions(package_name):
             },
         ],
     }
+    return package_version_data
+
+
+@pytest.fixture
+def existing_package_versions(package_version_data):
+    return json.dumps(package_version_data)
+
+
+@pytest.fixture
+def existing_package_versions_with_one_invalid(package_version_data, package_name):
+    invalid_package_version = {
+        "uri": f"/0.1.2dev0/{package_name}-0.1.2dev0-py3-none-any.whl",
+        "size": 52974,
+        "lastModified": "2022-05-26T19:32:40.127Z",
+        "folder": False,
+        "sha1": "4667c7d1e9690988fd3071660b14cdb439544d04",
+        "sha2": "1719c27600e52f8e42198953335d1e167092d9e63b64e6e122ba90ea8633aaba",
+    }
+    package_version_data["files"].append(invalid_package_version)
+    return json.dumps(package_version_data)
+
+
+@pytest.fixture
+def existing_package_versions_with_only_invalid_versions(package_version_data, package_name):
+    invalid_package_version = {
+        "uri": f"/0.1.2dev0/{package_name}-0.1.2dev0-py3-none-any.whl",
+        "size": 52974,
+        "lastModified": "2022-05-26T19:32:40.127Z",
+        "folder": False,
+        "sha1": "4667c7d1e9690988fd3071660b14cdb439544d04",
+        "sha2": "1719c27600e52f8e42198953335d1e167092d9e63b64e6e122ba90ea8633aaba",
+    }
+
+    del package_version_data["files"]
+    package_version_data["files"] = [invalid_package_version]
+
     return json.dumps(package_version_data)
 
 
@@ -153,6 +189,42 @@ def mock_artifactory(
         url=f"https://sonder.jfrog.io/artifactory/api/storage/sonder-python/{package_name}/"
         f"?list&deep=1",
         body=existing_package_versions,
+    )
+
+
+@pytest.fixture
+def mock_artifactory_with_invalid_version(
+    mock_artifactory_http_request,
+    existing_packages,
+    existing_package_versions_with_one_invalid,
+    package_name,
+):
+    mock_artifactory_http_request(
+        url="https://sonder.jfrog.io/artifactory/api/storage/sonder-python/",
+        body=existing_packages,
+    )
+    mock_artifactory_http_request(
+        url=f"https://sonder.jfrog.io/artifactory/api/storage/sonder-python/{package_name}/"
+        f"?list&deep=1",
+        body=existing_package_versions_with_one_invalid,
+    )
+
+
+@pytest.fixture
+def mock_artifactory_with_only_invalid_versions(
+    mock_artifactory_http_request,
+    existing_packages,
+    existing_package_versions_with_only_invalid_versions,
+    package_name,
+):
+    mock_artifactory_http_request(
+        url="https://sonder.jfrog.io/artifactory/api/storage/sonder-python/",
+        body=existing_packages,
+    )
+    mock_artifactory_http_request(
+        url=f"https://sonder.jfrog.io/artifactory/api/storage/sonder-python/{package_name}/"
+        f"?list&deep=1",
+        body=existing_package_versions_with_only_invalid_versions,
     )
 
 

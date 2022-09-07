@@ -269,3 +269,60 @@ def test_safe_publish_succeeds_if_first_release_is_preceded_by_prereleases(
     )
     assert result.exit_code == 0
     mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)
+
+
+def test_safe_publish_succeeds_despite_previously_published_package_with_invalid_version_number(
+    runner,
+    package_name,
+    mock_subprocess_check_call,
+    mock_artifactory_with_invalid_version,
+):
+    version_number = "2.0.0"
+    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)
+
+
+@pytest.mark.parametrize(
+    "version_number",
+    [
+        "3.0.0",
+        "0.1.2dev1",
+    ],
+    ids=["Major bump too big: no 2.0.0 version", "Malformed version number"],
+)
+def test_safe_publish_fails_even_if_previously_published_package_with_invalid_version_number(
+    runner,
+    package_name,
+    mock_artifactory_with_invalid_version,
+    version_number,
+):
+    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code != 0
+
+
+def test_safe_publish_succeeds_when_all_previously_published_packages_have_invalid_version_numbers(
+    runner,
+    package_name,
+    mock_subprocess_check_call,
+    mock_artifactory_with_only_invalid_versions,
+):
+    version_number = "2.0.0"
+    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
+    result = runner(
+        func=safe_publish.main,
+        args=args + additional_args,
+    )
+    assert result.exit_code == 0
+    mock_subprocess_check_call.assert_called_once_with(args=["poetry", "publish"] + additional_args)
