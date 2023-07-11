@@ -16,7 +16,7 @@ def main():
     parser = prepare_cli_parser()
     args = parser.parse_args()
 
-    package_repository = package_repository_handlers.factory("artifactory")
+    package_repository = package_repository_handlers.factory(args.package_repository_handler_name)
     try:
         check_version_is_publishable(
             package_repository, args.package_name, args.version, args.allow_prerelease

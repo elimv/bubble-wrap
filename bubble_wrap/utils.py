@@ -21,6 +21,13 @@ def prepare_cli_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow pre-release versions",
     )
+    parser.add_argument(
+        "--package-repository-handler",
+        dest="package_repository_handler_name",
+        type=str,
+        help="Type of python package repository. This sets the handler to use.",
+        default="artifactory",
+    )
 
     return parser
 

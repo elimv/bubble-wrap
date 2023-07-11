@@ -7,7 +7,7 @@ def main():
     parser = prepare_cli_parser()
     args = parser.parse_args()
 
-    package_repository = package_repository_handlers.factory("artifactory")
+    package_repository = package_repository_handlers.factory(args.package_repository_handler_name)
     try:
         package_repository.check_version_is_already_published(args.package_name, args.version)
     except VersionDoesNotExist as exc:
