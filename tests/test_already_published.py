@@ -47,10 +47,7 @@ def test_already_published_fails_if_version_is_not_published(
         args=[f"--package-name={package_name}", f"--version={version_number}"],
     )
     assert result.exit_code != 0
-    assert (
-        f"Version provided ({version_number}) is not already published to Artifactory"
-        == result.stderr.strip()
-    )
+    assert f"Version provided ({version_number}) is not already published" == result.stderr.strip()
 
 
 @pytest.mark.parametrize(
@@ -65,7 +62,7 @@ def test_already_published_fails_if_package_has_never_been_published(
         args=[f"--package-name={package_name}", f"--version={version_number}"],
     )
     assert result.exit_code != 0
-    assert "Package has no published versions in Artifactory" == result.stderr.strip()
+    assert "Package has no published versions" == result.stderr.strip()
 
 
 def test_already_published_succeeds_if_invalid_version_already_exists(

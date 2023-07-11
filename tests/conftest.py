@@ -7,7 +7,7 @@ import sys
 from typing import Callable, Dict, List, NamedTuple
 from urllib.request import Request
 
-from bubble_wrap import utils
+from bubble_wrap.package_repository_handlers import artifactory
 
 
 class Result(NamedTuple):
@@ -169,7 +169,11 @@ def mock_artifactory_http_request(mocker):
         buffer = io.StringIO(body)
         return buffer
 
-    mocker.patch.object(utils.urllib.request, "urlopen", side_effect=create_fresh_urlopen_response)
+    mocker.patch.object(
+        artifactory.urllib.request,
+        "urlopen",
+        side_effect=create_fresh_urlopen_response,
+    )
 
     def set_response(*, url: str, body: str) -> None:
         canned_responses[url] = body

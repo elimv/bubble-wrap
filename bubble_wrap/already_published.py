@@ -1,43 +1,17 @@
-from typing import List
-
+from bubble_wrap import package_repository_handlers
 from bubble_wrap.errors import VersionDoesNotExist
-from bubble_wrap.utils import (
-    check_package_has_previously_been_published,
-    exit_with_error,
-    get_packages_published_in_artifactory,
-    get_version_strings_from_artifactory,
-    prepare_cli_parser,
-)
+from bubble_wrap.utils import exit_with_error, prepare_cli_parser
 
 
 def main():
     parser = prepare_cli_parser()
     args = parser.parse_args()
+
+    package_repository = package_repository_handlers.factory("artifactory")
     try:
-        check_version_is_already_published(args.package_name, args.version)
+        package_repository.check_version_is_already_published(args.package_name, args.version)
     except VersionDoesNotExist as exc:
         exit_with_error(message=str(exc))
-
-
-def check_version_is_already_published(package_name: str, version_string: str):
-    _validate_package_exists_in_artifactory(package_name)
-    published_version_strings = get_version_strings_from_artifactory(package_name)
-    _validate_version_is_already_published(version_string, published_version_strings)
-
-
-def _validate_package_exists_in_artifactory(package_name: str) -> None:
-    published_packages = get_packages_published_in_artifactory()
-    if not check_package_has_previously_been_published(package_name, published_packages):
-        raise VersionDoesNotExist("Package has no published versions in Artifactory")
-
-
-def _validate_version_is_already_published(
-    version_string: str, published_version_strings: List[str]
-) -> None:
-    if version_string not in published_version_strings:
-        raise VersionDoesNotExist(
-            f"Version provided ({version_string}) is not already published to Artifactory"
-        )
 
 
 if __name__ == "__main__":
