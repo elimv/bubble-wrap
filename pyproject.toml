@@ -6,6 +6,7 @@ authors = ["Patrick Lazarus <patrick.lazarus@sonder.com>"]
 
 [tool.poetry.dependencies]
 python = "^3.7"
+boto3 = "^1.0.0"
 
 [tool.poetry.scripts]
 check-version = "bubble_wrap.check_version:main"
