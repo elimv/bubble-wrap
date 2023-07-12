@@ -6,6 +6,8 @@ from typing import List
 from bubble_wrap.errors import VersionError
 from bubble_wrap.version import Version
 
+DEFAULT_PACKAGE_REPOSITORY_HANDLER_NAME = "artifactory"
+
 
 def prepare_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -26,7 +28,7 @@ def prepare_cli_parser() -> argparse.ArgumentParser:
         dest="package_repository_handler_name",
         type=str,
         help="Type of python package repository. This sets the handler to use.",
-        default="artifactory",
+        default=DEFAULT_PACKAGE_REPOSITORY_HANDLER_NAME,
     )
 
     return parser
