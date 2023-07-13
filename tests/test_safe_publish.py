@@ -11,9 +11,22 @@ def mock_subprocess_check_call(mocker):
 
 @pytest.mark.parametrize("version_number", ["0.0.2", "0.1.2", "0.2.0", "1.0.1", "1.1.0", "2.0.0"])
 def test_safe_publish_publishes_package_when_version_number_is_a_valid_bump(
-    runner, package_name, version_number, mock_subprocess_check_call, mock_artifactory
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -25,9 +38,22 @@ def test_safe_publish_publishes_package_when_version_number_is_a_valid_bump(
 
 @pytest.mark.parametrize("version_number", ["0.0.1", "0.1.0", "0.1.1", "1.0.0"])
 def test_safe_publish_succeeds_but_does_not_publish_if_version_already_exists(
-    runner, package_name, version_number, mock_subprocess_check_call, mock_artifactory
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -77,9 +103,22 @@ def test_safe_publish_succeeds_but_does_not_publish_if_version_already_exists(
     ],
 )
 def test_safe_publish_fails_when_version_is_not_safe_to_publish(
-    runner, package_name, version_number, mock_subprocess_check_call, mock_artifactory
+    runner,
+    package_name,
+    version_number,
+    mock_subprocess_check_call,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -98,9 +137,16 @@ def test_safe_publish_succeeds_when_package_has_no_published_versions(
     package_name,
     version_number,
     mock_subprocess_check_call,
-    mock_artifactory_without_target_package,
+    mock_package_repository_factory,
 ):
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    package_repository_class = mock_package_repository_factory(
+        packages=["other-package"], version_strings={"other-package": ["1.0.0"]}
+    )
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -136,9 +182,16 @@ def test_safe_publish_fails_with_version_is_invalid_even_if_there_are_no_publish
     package_name,
     version_number,
     mock_subprocess_check_call,
-    mock_artifactory_without_target_package,
+    mock_package_repository_factory,
 ):
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    package_repository_class = mock_package_repository_factory(
+        packages=["other-package"], version_strings={"other-package": ["1.0.0"]}
+    )
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -166,9 +219,19 @@ def test_safe_publish_succeeds_with_prerelease_version_if_prereleases_are_allowe
     package_name,
     version_number,
     mock_subprocess_check_call,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+    args = [
+        "--allow-prerelease",
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -182,10 +245,20 @@ def test_safe_publish_succeeds_if_prerelease_version_is_already_published_and_do
     runner,
     package_name,
     mock_subprocess_check_call,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     version_number = "0.1.0b0"
-    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    args = [
+        "--allow-prerelease",
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -225,9 +298,19 @@ def test_safe_publish_fails_with_prerelease_version_if_no_direct_predecessor(
     package_name,
     version_number,
     mock_subprocess_check_call,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+    args = [
+        "--allow-prerelease",
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -241,10 +324,20 @@ def test_safe_publish_succeeds_if_prerelease_version_is_subsequent_version_of_ex
     runner,
     package_name,
     mock_subprocess_check_call,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     version_number = "0.1.0b1"
-    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    args = [
+        "--allow-prerelease",
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -258,10 +351,21 @@ def test_safe_publish_succeeds_if_first_release_is_preceded_by_prereleases(
     runner,
     package_name,
     mock_subprocess_check_call,
-    mock_artifactory_with_prerelease,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    existing_package_version_strings[package_name] = ["0.1.0b0"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     version_number = "0.1.0"
-    args = ["--allow-prerelease", f"--package-name={package_name}", f"--version={version_number}"]
+    args = [
+        "--allow-prerelease",
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -275,10 +379,20 @@ def test_safe_publish_succeeds_despite_previously_published_package_with_invalid
     runner,
     package_name,
     mock_subprocess_check_call,
-    mock_artifactory_with_invalid_version,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    existing_package_version_strings[package_name] += "0.1.2dev0"
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     version_number = "2.0.0"
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -299,10 +413,20 @@ def test_safe_publish_succeeds_despite_previously_published_package_with_invalid
 def test_safe_publish_fails_even_if_previously_published_package_with_invalid_version_number(
     runner,
     package_name,
-    mock_artifactory_with_invalid_version,
     version_number,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    existing_package_version_strings[package_name] += "0.1.2dev0"
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,
@@ -315,10 +439,20 @@ def test_safe_publish_succeeds_when_all_previously_published_packages_have_inval
     runner,
     package_name,
     mock_subprocess_check_call,
-    mock_artifactory_with_only_invalid_versions,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    existing_package_version_strings[package_name] = ["0.1.2dev0"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     version_number = "2.0.0"
-    args = [f"--package-name={package_name}", f"--version={version_number}"]
+    args = [
+        f"--package-name={package_name}",
+        f"--version={version_number}",
+        f"--package-repository-handler={package_repository_class.name}",
+    ]
     additional_args = ["--repository=private-repo", "-u", "username", "-p", "password"]
     result = runner(
         func=safe_publish.main,

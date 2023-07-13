@@ -8,6 +8,9 @@ from typing import Callable, Dict, List, NamedTuple
 from urllib.request import Request
 
 from bubble_wrap.package_repository_handlers import artifactory
+from tests.package_repository_handlers.mock_package_repository import (
+    mock_package_repository_factory as factory,
+)
 
 
 class Result(NamedTuple):
@@ -107,6 +110,11 @@ def existing_package_versions(package_version_data):
 
 
 @pytest.fixture
+def existing_package_version_strings(package_name):
+    return {package_name: ["0.0.1", "0.1.0b0", "0.1.0", "0.1.1", "1.0.0"]}
+
+
+@pytest.fixture
 def existing_package_versions_with_one_invalid(package_version_data, package_name):
     invalid_package_version = {
         "uri": f"/0.1.2dev0/{package_name}-0.1.2dev0-py3-none-any.whl",
@@ -138,7 +146,7 @@ def existing_package_versions_with_only_invalid_versions(package_version_data, p
 
 
 @pytest.fixture
-def existing_packages(package_name):
+def artifactory_existing_packages_response(package_name):
     package_data = {
         "repo": "sonder-python",
         "path": "/",
@@ -153,6 +161,11 @@ def existing_packages(package_name):
         "uri": "https://sonder.jfrog.io/artifactory/api/storage/sonder-python",
     }
     return json.dumps(package_data)
+
+
+@pytest.fixture
+def existing_packages(package_name):
+    return [package_name, "other-package"]
 
 
 @pytest.fixture
@@ -308,3 +321,8 @@ def mock_artifactory_with_prerelease(
         f"?list&deep=1",
         body=existing_prerelease_package_versions,
     )
+
+
+@pytest.fixture
+def mock_package_repository_factory():
+    return factory

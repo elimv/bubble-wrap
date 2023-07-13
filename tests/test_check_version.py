@@ -19,11 +19,21 @@ def test_check_version_is_successful_for_valid_version(
     runner,
     package_name,
     version_number,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+
     result = runner(
         func=check_version.main,
-        args=[f"--package-name={package_name}", f"--version={version_number}"],
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
+        ],
     )
     assert result.exit_code == 0
 
@@ -41,12 +51,24 @@ def test_check_version_is_successful_for_valid_version(
     ],
 )
 def test_check_version_fails_if_version_bump_is_too_large(
-    runner, package_name, version_number, mock_artifactory
+    runner,
+    package_name,
+    version_number,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
 
     result = runner(
         func=check_version.main,
-        args=[f"--package-name={package_name}", f"--version={version_number}"],
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
+        ],
     )
     assert result.exit_code != 0
     assert result.stderr.startswith(
@@ -64,11 +86,24 @@ def test_check_version_fails_if_version_bump_is_too_large(
     ],
 )
 def test_check_version_fails_if_version_is_not_valid(
-    runner, package_name, version_number, mock_artifactory
+    runner,
+    package_name,
+    version_number,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+
     result = runner(
         func=check_version.main,
-        args=[f"--package-name={package_name}", f"--version={version_number}"],
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
+        ],
     )
     assert result.exit_code != 0
     assert (
@@ -78,9 +113,24 @@ def test_check_version_fails_if_version_is_not_valid(
     )
 
 
-def test_check_version_fails_if_version_is_all_zeros(runner, package_name, mock_artifactory):
+def test_check_version_fails_if_version_is_all_zeros(
+    runner,
+    package_name,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
+):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+
     result = runner(
-        func=check_version.main, args=[f"--package-name={package_name}", "--version=0.0.0"]
+        func=check_version.main,
+        args=[
+            f"--package-name={package_name}",
+            "--version=0.0.0",
+            f"--package-repository-handler={package_repository_class.name}",
+        ],
     )
     assert result.exit_code != 0
     assert (
@@ -94,11 +144,24 @@ def test_check_version_fails_if_version_is_all_zeros(runner, package_name, mock_
     ids=["Beta version", "Alpha version", "Release candidate"],
 )
 def test_check_version_fails_if_version_is_not_regular_release(
-    runner, package_name, version_number, mock_artifactory
+    runner,
+    package_name,
+    version_number,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+
     result = runner(
         func=check_version.main,
-        args=[f"--package-name={package_name}", f"--version={version_number}"],
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
+        ],
     )
     assert result.exit_code != 0
     assert "Prerelease versions must be explicitly allowed" == result.stderr.strip()
@@ -125,11 +188,19 @@ def test_check_version_succeeds_with_any_valid_version_number_if_package_has_no_
     runner,
     package_name,
     version_number,
-    mock_artifactory_without_target_package,
+    mock_package_repository_factory,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=["other-package", package_name], version_strings={"other-package": ["1.0.0"]}
+    )
+
     result = runner(
         func=check_version.main,
-        args=[f"--package-name={package_name}", f"--version={version_number}"],
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
+        ],
     )
     assert result.exit_code == 0
 
@@ -159,11 +230,19 @@ def test_check_version_fails_when_version_is_invalid_even_if_package_has_never_b
     runner,
     package_name,
     version_number,
-    mock_artifactory_without_target_package,
+    mock_package_repository_factory,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=["other-package"], version_strings={"other-package": ["1.0.0"]}
+    )
+
     result = runner(
         func=check_version.main,
-        args=[f"--package-name={package_name}", f"--version={version_number}"],
+        args=[
+            f"--package-name={package_name}",
+            f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
+        ],
     )
     assert result.exit_code != 0
 
@@ -185,14 +264,21 @@ def test_check_version_succeeds_with_prerelease_version_if_prereleases_are_allow
     runner,
     package_name,
     version_number,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+
     result = runner(
         func=check_version.main,
         args=[
             "--allow-prerelease",
             f"--package-name={package_name}",
             f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
         ],
     )
     assert result.exit_code == 0
@@ -221,14 +307,21 @@ def test_check_version_fails_with_prerelease_version_if_no_direct_predecessor(
     runner,
     package_name,
     version_number,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+
     result = runner(
         func=check_version.main,
         args=[
             "--allow-prerelease",
             f"--package-name={package_name}",
             f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
         ],
     )
     assert result.exit_code != 0
@@ -237,8 +330,14 @@ def test_check_version_fails_with_prerelease_version_if_no_direct_predecessor(
 def test_check_version_succeeds_if_prerelease_version_is_subsequent_version_of_existing_prerelease(
     runner,
     package_name,
-    mock_artifactory,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
+
     version_number = "0.1.0b1"
     result = runner(
         func=check_version.main,
@@ -246,22 +345,30 @@ def test_check_version_succeeds_if_prerelease_version_is_subsequent_version_of_e
             "--allow-prerelease",
             f"--package-name={package_name}",
             f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
         ],
     )
+
     assert result.exit_code == 0
 
 
 def test_check_version_succeeds_despite_previously_published_package_with_invalid_version_number(
     runner,
     package_name,
-    mock_artifactory_with_invalid_version,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    version_number = "2.0.0"
+    existing_package_version_strings[package_name] += "0.1.2dev0"
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     result = runner(
         func=check_version.main,
         args=[
             f"--package-name={package_name}",
-            f"--version={version_number}",
+            "--version=2.0.0",
+            f"--package-repository-handler={package_repository_class.name}",
         ],
     )
     assert result.exit_code == 0
@@ -278,14 +385,21 @@ def test_check_version_succeeds_despite_previously_published_package_with_invali
 def test_check_version_fails_even_if_previously_published_package_with_invalid_version_number(
     runner,
     package_name,
-    mock_artifactory_with_invalid_version,
     version_number,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
+    existing_package_version_strings[package_name] += "0.1.2dev0"
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     result = runner(
         func=check_version.main,
         args=[
             f"--package-name={package_name}",
             f"--version={version_number}",
+            f"--package-repository-handler={package_repository_class.name}",
         ],
     )
     assert result.exit_code != 0
@@ -294,14 +408,20 @@ def test_check_version_fails_even_if_previously_published_package_with_invalid_v
 def test_check_version_succeeds_when_all_previously_published_packages_have_invalid_version_numbers(
     runner,
     package_name,
-    mock_artifactory_with_only_invalid_versions,
+    mock_package_repository_factory,
+    existing_packages,
+    existing_package_version_strings,
 ):
-    version_number = "2.0.0"
+    existing_package_version_strings[package_name] = ["0.1.2dev0"]
+    package_repository_class = mock_package_repository_factory(
+        packages=existing_packages, version_strings=existing_package_version_strings
+    )
     result = runner(
         func=check_version.main,
         args=[
             f"--package-name={package_name}",
-            f"--version={version_number}",
+            "--version=2.0.0",
+            f"--package-repository-handler={package_repository_class.name}",
         ],
     )
     assert result.exit_code == 0
