@@ -6,6 +6,10 @@ from typing import Any, Dict, List
 from bubble_wrap.package_repository_handlers.base import BasePackageRepository
 
 
+class PackageNotFound(Exception):
+    pass
+
+
 class ArtifactoryPackageRepository(BasePackageRepository):
     name = "artifactory"
 
@@ -53,7 +57,12 @@ class ArtifactoryPackageRepository(BasePackageRepository):
         response = urllib.request.urlopen(request)
         body = response.read()
         data = json.loads(body)
-        version_strings = self._extract_version_strings_from_response(data)
+        try:
+            self._validate_versions_response_for_package(package_name, data)
+        except PackageNotFound:
+            version_strings = []
+        else:
+            version_strings = self._extract_version_strings_from_response(data)
         return version_strings
 
     @staticmethod
@@ -66,3 +75,15 @@ class ArtifactoryPackageRepository(BasePackageRepository):
             version_string = uri.split("/")[1]
             version_strings.append(version_string)
         return version_strings
+
+    @staticmethod
+    def _validate_versions_response_for_package(package_name: str, data: Dict[str, Any]):
+        if "errors" not in data:
+            return
+
+        first_error = data["errors"][0]
+        if (
+            first_error["status"] == 404
+            and first_error["message"] == f"Could not find sonder-python:{package_name}."
+        ):
+            raise PackageNotFound(f"Could not find package {package_name}")
