@@ -3,7 +3,24 @@ version: 2.1
 parameters:
   image-tag:
     type: string
-    default: 3.7.13
+    default: 3.7.17
+
+orbs:
+  aws-cli: circleci/aws-cli@4.0.0
+  sonder: sonder/common-build@1.0.4
+
+commands:
+  codeartifact-login:
+    steps:
+      - aws-cli/install
+      - sonder/assume-role:
+          role-name: python-artifact-publisher
+      - run:
+          name: Configure CodeArtifact auth
+          command: |
+            echo "export POETRY_HTTP_BASIC_SONDER_USERNAME=aws" >> ${BASH_ENV}
+            POETRY_HTTP_BASIC_SONDER_PASSWORD=$(aws codeartifact get-authorization-token --domain sonder-prod --domain-owner 111664848662 --region us-east-1 --query authorizationToken --output text)
+            echo "export POETRY_HTTP_BASIC_SONDER_PASSWORD=${POETRY_HTTP_BASIC_SONDER_PASSWORD}" >> ${BASH_ENV}
 
 jobs:
   setup_dependencies:
@@ -86,25 +103,23 @@ jobs:
       - run:
           name: Configure shell to activate virtualenv
           command: echo "source /home/circleci/project/bubble-wrap/.venv/bin/activate" >> ${BASH_ENV}
+      - codeartifact-login
       - run:
           name: Build and publish package
           command: |
-            export ARTIFACTORY_USERNAME=${ARTIFACTORY_PYTHON_USER}
-            export ARTIFACTORY_PASSWORD=${ARTIFACTORY_PYTHON_PASSWORD}
-            
             if [ -n "${CIRCLE_TAG}" ]; then
               poetry version $(echo ${CIRCLE_TAG})
               allow_prerelease="--allow-prerelease"
             fi
             poetry build
-            poetry config repositories.sonder-publish https://sonder.jfrog.io/artifactory/api/pypi/sonder-python/
+            poetry config repositories.sonder-publish https://sonder-prod-111664848662.d.codeartifact.us-east-1.amazonaws.com/pypi/sonder-python
 
             safe-publish \
               --package-name=bubble-wrap \
               --version=$(poetry version -s) \
               --repository=sonder-publish \
-              --username=${ARTIFACTORY_USERNAME} \
-              --password=${ARTIFACTORY_PASSWORD} \
+              --username=${POETRY_HTTP_BASIC_SONDER_USERNAME} \
+              --password=${POETRY_HTTP_BASIC_SONDER_PASSWORD} \
               ${allow_prerelease}
 
 workflows:
