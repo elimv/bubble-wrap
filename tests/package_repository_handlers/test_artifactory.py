@@ -4,7 +4,8 @@ import pytest
 from typing import Dict
 from urllib.request import Request
 
-from bubble_wrap.package_repository_handlers import artifactory, factory
+from bubble_wrap.package_repository_handlers import factory
+from bubble_wrap.package_repository_handlers.handlers import artifactory
 
 
 @pytest.fixture
