@@ -6,7 +6,7 @@ from typing import List
 from bubble_wrap.errors import VersionError
 from bubble_wrap.version import Version
 
-DEFAULT_PACKAGE_REPOSITORY_HANDLER_NAME = "artifactory"
+DEFAULT_PACKAGE_REPOSITORY_HANDLER_NAME = "aws-codeartifact"
 
 
 def prepare_cli_parser() -> argparse.ArgumentParser:
