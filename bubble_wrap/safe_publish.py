@@ -1,7 +1,7 @@
 import subprocess
 from typing import List
 
-from bubble_wrap.already_published import check_version_is_already_published
+from bubble_wrap import package_repository_handlers
 from bubble_wrap.check_version import check_version_is_publishable
 from bubble_wrap.errors import VersionDoesNotExist, VersionError
 from bubble_wrap.utils import exit_success, exit_with_error, prepare_cli_parser
@@ -16,8 +16,10 @@ def main():
     parser = prepare_cli_parser()
     args, unprocessed_args = parser.parse_known_args()
 
+    package_repository = package_repository_handlers.factory(args.package_repository_handler_name)
+
     try:
-        check_version_is_already_published(args.package_name, args.version)
+        package_repository.check_version_is_already_published(args.package_name, args.version)
     except VersionDoesNotExist:
         pass
     else:
@@ -27,7 +29,9 @@ def main():
         )
 
     try:
-        check_version_is_publishable(args.package_name, args.version, args.allow_prerelease)
+        check_version_is_publishable(
+            package_repository, args.package_name, args.version, args.allow_prerelease
+        )
     except VersionError as exc:
         exit_with_error(message=str(exc))
 

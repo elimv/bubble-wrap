@@ -1,12 +1,12 @@
 import re
 from typing import List, Pattern
 
+from bubble_wrap import package_repository_handlers
 from bubble_wrap.errors import VersionError
+from bubble_wrap.package_repository_handlers import BasePackageRepository
 from bubble_wrap.utils import (
     check_package_has_previously_been_published,
     exit_with_error,
-    get_packages_published_in_artifactory,
-    get_versions_from_artifactory,
     prepare_cli_parser,
 )
 from bubble_wrap.version import Version
@@ -15,22 +15,29 @@ from bubble_wrap.version import Version
 def main():
     parser = prepare_cli_parser()
     args = parser.parse_args()
+
+    package_repository = package_repository_handlers.factory(args.package_repository_handler_name)
     try:
-        check_version_is_publishable(args.package_name, args.version, args.allow_prerelease)
+        check_version_is_publishable(
+            package_repository, args.package_name, args.version, args.allow_prerelease
+        )
     except VersionError as exc:
         exit_with_error(message=str(exc))
 
 
 def check_version_is_publishable(
-    package_name: str, version_string: str, allow_prerelease: bool
+    package_repository: BasePackageRepository,
+    package_name: str,
+    version_string: str,
+    allow_prerelease: bool,
 ) -> None:
     _validate_version_number(version_string, allow_prerelease=allow_prerelease)
     _validate_version_is_not_all_zeros(version_string)
     version = Version.from_version_string(version_string)
 
-    published_packages = get_packages_published_in_artifactory()
+    published_packages = package_repository.get_packages()
     if check_package_has_previously_been_published(package_name, published_packages):
-        published_versions = get_versions_from_artifactory(package_name)
+        published_versions = package_repository.get_versions(package_name)
         if _has_at_least_one_regular_release(published_versions):
             _validate_version_has_immediate_predecessor(version, published_versions)
 
