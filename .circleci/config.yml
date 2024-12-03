@@ -3,7 +3,7 @@ version: 2.1
 parameters:
   image-tag:
     type: string
-    default: 3.7.17
+    default: 3.11.10
 
 orbs:
   aws-cli: circleci/aws-cli@4.0.0
@@ -34,17 +34,17 @@ jobs:
       - checkout
       - restore_cache:
           keys:
-            - bubble-wrap-python-<< pipeline.parameters.image-tag >>-v1-{{ checksum "poetry.lock" }}
+            - bubble-wrap-python-<< pipeline.parameters.image-tag >>-v1-{{ checksum "~/project/bubble-wrap/poetry.lock" }}
             - bubble-wrap-python-<< pipeline.parameters.image-tag >>-v1
       - run:
           name: Install Python Dependencies
           command: |
-            python -m venv .venv --copies
+
+            python -m venv /home/circleci/project/bubble-wrap/.venv --copies
             echo "source /home/circleci/project/bubble-wrap/.venv/bin/activate" >> ${BASH_ENV}
 
-            poetry config installer.parallel false
             poetry config virtualenvs.in-project true
-            poetry install --sync --no-interaction --no-ansi
+            poetry install --sync --no-ansi
       - save_cache:
           key: bubble-wrap-python-<< pipeline.parameters.image-tag >>-v1-{{ checksum "poetry.lock" }}
           paths:
