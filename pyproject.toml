@@ -5,9 +5,8 @@ description = "A small package to help publish python packages"
 authors = ["Patrick Lazarus <patrick.lazarus@sonder.com>"]
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = "^3.8"
 boto3 = "^1.0.0"
-PyYAML = "^6.0.1"
 
 [tool.poetry.scripts]
 check-version = "bubble_wrap.check_version:main"
