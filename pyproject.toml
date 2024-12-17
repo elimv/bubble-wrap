@@ -16,7 +16,7 @@ safe-publish = "bubble_wrap.safe_publish:main"
 [tool.poetry.dev-dependencies]
 pytest = "^7.1.2"
 pytest-cov = "^3.0.0"
-black = "^22.3.0"
+black = "^24.3.0"
 isort = "^5.13.2"
 mypy = "^1.13"
 flake8 = "^4.0.1"

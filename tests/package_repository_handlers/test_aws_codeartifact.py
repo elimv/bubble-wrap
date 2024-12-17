@@ -5,6 +5,7 @@ As of July 13, 2023 the moto library for mocking AWS infrastructure in unit test
 When support is added, we should consider updating the mocking in these tests to
 use moto.
 """
+
 import pytest
 
 from bubble_wrap.package_repository_handlers import factory
