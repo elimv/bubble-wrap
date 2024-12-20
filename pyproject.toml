@@ -14,7 +14,7 @@ already-published = "bubble_wrap.already_published:main"
 safe-publish = "bubble_wrap.safe_publish:main"
 
 [tool.poetry.dev-dependencies]
-pytest = "^7.1.2"
+pytest = "^8.3.4"
 pytest-cov = "^5.0.0"
 black = "^24.8.0"
 isort = "^5.13.2"
